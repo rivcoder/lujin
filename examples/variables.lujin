@@ -1,0 +1,4 @@
+let name = "Riv"
+let year = 2026  // a comment
+print "hi, 'Rashika'"
+print year + 1

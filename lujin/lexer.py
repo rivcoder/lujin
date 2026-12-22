@@ -1,4 +1,4 @@
-"""LuJin lexer (v0.1): turns source text into tokens, with line and column."""
+"""Lujin lexer (v0.1): turns source text into tokens, with line and column."""
 
 from dataclasses import dataclass
 
