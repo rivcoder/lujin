@@ -1,0 +1,48 @@
+import pytest
+from lujin.parser import parse
+from lujin.ast_nodes import PrintStmt, Literal
+from lujin.errors import LujinError
+
+
+def test_print_number():
+    program = parse("print 5")
+    stmt = program.statements[0]
+    assert isinstance(stmt, PrintStmt)
+    assert isinstance(stmt.expression, Literal)
+    assert stmt.expression.value == 5
+
+
+def test_print_string():
+    stmt = parse('print "hi"').statements[0]
+    assert stmt.expression.value == "hi"
+
+
+def test_print_true_false_none():
+    values = [parse(f"print {w}").statements[0].expression.value
+              for w in ("true", "false", "none")]
+    assert values == [True, False, None]
+
+
+def test_two_statements_and_blank_lines():
+    program = parse('print 1\n\nprint 2\n')
+    assert len(program.statements) == 2
+
+
+def test_position_is_kept():
+    stmt = parse("\nprint 7").statements[0]
+    assert (stmt.line, stmt.col) == (2, 1)
+
+
+def test_missing_value():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("print")
+
+
+def test_extra_token_on_line():
+    with pytest.raises(LujinError, match="expected end of line"):
+        parse("print 1 2")
+
+
+def test_unknown_statement():
+    with pytest.raises(LujinError, match="unexpected"):
+        parse("let x = 1")

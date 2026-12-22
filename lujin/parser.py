@@ -1,0 +1,86 @@
+"""Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
+
+from .ast_nodes import Literal, PrintStmt, Program
+from .errors import LujinError
+from .lexer import tokenize
+
+
+class Parser:
+    def __init__(self, tokens):
+        self.tokens = tokens
+        self.pos = 0
+
+    # ---------- helpers ----------
+
+    def peek(self):
+        return self.tokens[self.pos]
+
+    def advance(self):
+        tok = self.tokens[self.pos]
+        if tok.type != "EOF":
+            self.pos += 1
+        return tok
+
+    def is_keyword(self, word):
+        tok = self.peek()
+        return tok.type == "KEYWORD" and tok.value == word
+
+    def describe(self, tok):
+        if tok.type == "EOF":
+            return "end of file"
+        if tok.type == "NEWLINE":
+            return "end of line"
+        return repr(tok.value)
+
+    def error(self, message, tok=None):
+        tok = tok or self.peek()
+        raise LujinError(message, tok.line, tok.col)
+
+    # ---------- program and statements ----------
+
+    def parse_program(self):
+        statements = []
+        while self.peek().type != "EOF":
+            if self.peek().type == "NEWLINE":
+                self.advance()
+                continue
+            statements.append(self.parse_statement())
+        return Program(statements)
+
+    def parse_statement(self):
+        if self.is_keyword("print"):
+            return self.parse_print()
+        self.error(f"unexpected {self.describe(self.peek())}")
+
+    def parse_print(self):
+        tok = self.advance()  # the 'print' keyword
+        value = self.parse_expression()
+        self.end_of_statement()
+        return PrintStmt(value, tok.line, tok.col)
+
+    def end_of_statement(self):
+        tok = self.peek()
+        if tok.type == "NEWLINE":
+            self.advance()
+        elif tok.type != "EOF":
+            self.error(f"expected end of line, found {self.describe(tok)}")
+
+    # ---------- expressions ----------
+
+    def parse_expression(self):
+        return self.parse_factor()
+
+    def parse_factor(self):
+        tok = self.peek()
+        if tok.type in ("NUMBER", "STRING"):
+            self.advance()
+            return Literal(tok.value, tok.line, tok.col)
+        if tok.type == "KEYWORD" and tok.value in ("true", "false", "none"):
+            self.advance()
+            values = {"true": True, "false": False, "none": None}
+            return Literal(values[tok.value], tok.line, tok.col)
+        self.error(f"expected a value, found {self.describe(tok)}")
+
+
+def parse(source):
+    return Parser(tokenize(source)).parse_program()
