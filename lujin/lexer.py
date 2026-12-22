@@ -1,6 +1,7 @@
 """Lujin lexer (v0.1): turns source text into tokens, with line and column."""
 
 from dataclasses import dataclass
+from .errors import LujinError
 
 KEYWORDS = {
     "print", "let", "const",
@@ -27,13 +28,6 @@ OPERATORS = [
 ]
 
 ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
-
-
-class LujinError(Exception):
-    def __init__(self, message, line, col):
-        super().__init__(f"line {line}, col {col}: {message}")
-        self.line = line
-        self.col = col
 
 
 @dataclass
