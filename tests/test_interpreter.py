@@ -4,6 +4,7 @@ from lujin.parser import parse
 from lujin.ast_nodes import (
     Literal,
     Variable,
+    BinaryOp,
     LetStmt,
     ConstStmt,
     AssignStmt
@@ -195,3 +196,295 @@ def test_assignment_to_undefined_variable():
         match="Undefined variable"
     ):
         interpreter.execute(assignment)
+# TEST 11: Addition
+
+def test_addition():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "+",
+        Literal(10, 1, 1),
+        Literal(20, 1, 6),
+        1,
+        4
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 30
+
+# TEST 12: Subtraction
+
+def test_subtraction():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "-",
+        Literal(30, 1, 1),
+        Literal(10, 1, 6),
+        1,
+        4
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 20
+
+# TEST 13: Multiplication
+
+def test_multiplication():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "*",
+        Literal(10, 1, 1),
+        Literal(20, 1, 6),
+        1,
+        4
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 200
+
+# TEST 14: Division
+
+def test_division():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "/",
+        Literal(20, 1, 1),
+        Literal(4, 1, 6),
+        1,
+        4
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 5.0
+
+# TEST 15: Division by Zero
+
+def test_division_by_zero():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "/",
+        Literal(20, 1, 1),
+        Literal(0, 1, 6),
+        1,
+        4
+    )
+
+    with pytest.raises(LujinError, match="Division by zero"):
+        interpreter.evaluate(expression)
+
+def test_invalid_operand_types():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "-",
+        Literal("Hello", 1, 1),
+        Literal(10, 1, 11),
+        1,
+        9
+    )
+
+    with pytest.raises(LujinError, match="requires numbers"):
+        interpreter.evaluate(expression)
+
+# TEST 17: Nested Arithmetic Expression
+
+def test_nested_arithmetic_expression():
+
+    interpreter = Interpreter()
+
+    inner_expression = BinaryOp(
+        "+",
+        Literal(10, 1, 2),
+        Literal(20, 1, 7),
+        1,
+        5
+    )
+
+    expression = BinaryOp(
+        "*",
+        inner_expression,
+        Literal(2, 1, 13),
+        1,
+        1
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 60
+
+# TEST 16: Invalid Operand Types
+
+def test_invalid_operand_types():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "-",
+        Literal("Hello", 1, 1),
+        Literal(10, 1, 11),
+        1,
+        9
+    )
+
+    with pytest.raises(LujinError, match="requires numbers"):
+        interpreter.evaluate(expression)
+
+# TEST 18: Decimal Addition
+
+def test_decimal_addition():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "+",
+        Literal(5.5, 1, 1),
+        Literal(2.25, 1, 7),
+        1,
+        5
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 7.75
+
+# TEST 19: Decimal Multiplication
+
+# TEST 20: Decimal Division
+
+def test_decimal_division():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "/",
+        Literal(7.5, 1, 1),
+        Literal(2.5, 1, 6),
+        1,
+        5
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 3.0
+
+# TEST 21: Decimal Subtraction
+
+def test_decimal_subtraction():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "-",
+        Literal(9.75, 1, 1),
+        Literal(2.5, 1, 7),
+        1,
+        5
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 7.25
+
+# TEST 22: Negative Numbers
+
+def test_negative_numbers():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "+",
+        Literal(-10, 1, 1),
+        Literal(3, 1, 7),
+        1,
+        5
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == -7
+
+# TEST 23: Mixed Integer and Decimal
+
+def test_mixed_numeric_arithmetic():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "+",
+        Literal(10, 1, 1),
+        Literal(2.5, 1, 6),
+        1,
+        4
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 12.5
+
+# TEST 24: String Concatenation
+
+def test_string_concatenation():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "+",
+        Literal("Hello ", 1, 1),
+        Literal("LUJIN", 1, 8),
+        1,
+        7
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == "Hello LUJIN"
+
+def test_decimal_multiplication():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "*",
+        Literal(2.5, 1, 1),
+        Literal(4.0, 1, 6),
+        1,
+        5
+    )
+
+    result = interpreter.evaluate(expression)
+
+    assert result == 10.0
+
+# TEST 25: Invalid String and Number Addition
+
+def test_invalid_string_number_addition():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "+",
+        Literal("Hello", 1, 1),
+        Literal(10, 1, 11),
+        1,
+        9
+    )
+
+    with pytest.raises(
+        LujinError,
+        match="requires two numbers or two strings"
+    ):
+        interpreter.evaluate(expression)
