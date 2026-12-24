@@ -45,4 +45,4 @@ def test_extra_token_on_line():
 
 def test_unknown_statement():
     with pytest.raises(LujinError, match="unexpected"):
-        parse("let x = 1")
+        parse("stop")
