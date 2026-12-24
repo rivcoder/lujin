@@ -1,7 +1,7 @@
 """Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
 
 from .ast_nodes import Literal, PrintStmt, Program
-from .errors import LujinError
+from .errors import LujinSyntaxError
 from .lexer import tokenize
 
 
@@ -34,7 +34,7 @@ class Parser:
 
     def error(self, message, tok=None):
         tok = tok or self.peek()
-        raise LujinError(message, tok.line, tok.col)
+        raise LujinSyntaxError(message, tok.line, tok.col)
 
     # ---------- program and statements ----------
 

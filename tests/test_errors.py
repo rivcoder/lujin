@@ -11,7 +11,7 @@ from lujin.ast_nodes import BinaryOp, Literal
 from lujin.interpreter import Interpreter
 from lujin.environment import Environment
 from lujin.lexer import tokenize
-
+from lujin.parser import parse
 # TEST 1: Base Error
 
 def test_base_lujin_error():
@@ -134,3 +134,14 @@ def test_lexer_lexical_error_category():
     assert error.value.category == "Lexical Error"
     assert error.value.line == 2
     assert error.value.col == 3
+
+# TEST 9: Actual Parser Syntax Error Classification
+
+def test_parser_syntax_error_category():
+
+    with pytest.raises(LujinSyntaxError) as error:
+        parse("print")
+
+    assert error.value.category == "Syntax Error"
+    assert error.value.line == 1
+    assert error.value.col == 6
