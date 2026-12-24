@@ -1,8 +1,12 @@
+
 from .ast_nodes import (
     Literal,
     Variable,
+    BinaryOp,
     PrintStmt,
     LetStmt,
+    ConstStmt,
+    AssignStmt,
     Program
 )
 
@@ -13,19 +17,69 @@ from .environment import Environment
 class Interpreter:
 
     def __init__(self):
+        # Create variable and constant storage
         self.environment = Environment()
 
-    # Evaluate expressions
+    # --------------------------------
+    # EXPRESSION EVALUATION
+    # --------------------------------
+
     def evaluate(self, expression):
 
-        # Literal values
+        # Handle literal values
         if isinstance(expression, Literal):
             return expression.value
 
-        # Variables
+        # Handle variables
         if isinstance(expression, Variable):
             return self.environment.get(
                 expression.name,
+                expression.line,
+                expression.col
+            )
+
+        # Handle mathematical expressions
+        if isinstance(expression, BinaryOp):
+            left = self.evaluate(expression.left)
+            right = self.evaluate(expression.right)
+
+            op = expression.op
+
+            if op == "+":
+                if type(left) is str and type(right) is str:
+                    return left + right
+
+                if self._is_number(left) and self._is_number(right):
+                    return left + right
+
+                raise LujinError(
+                    "Operator '+' requires two numbers or two strings",
+                    expression.line,
+                    expression.col
+                )
+
+            if op == "-":
+                self._check_numbers(left, right, expression)
+                return left - right
+
+            if op == "*":
+                self._check_numbers(left, right, expression)
+                return left * right
+
+            if op == "/":
+                self._check_numbers(left, right, expression)
+
+                if right == 0:
+                    raise LujinError(
+                        "Division by zero",
+                        expression.line,
+                        expression.col
+                    )
+
+                return left / right
+
+            raise LujinError(
+                f"Unknown operator '{op}'",
                 expression.line,
                 expression.col
             )
@@ -36,23 +90,72 @@ class Interpreter:
             expression.col
         )
 
-    # Execute statements
+    # --------------------------------
+    # HELPER FUNCTIONS
+    # --------------------------------
+
+    def _is_number(self, value):
+        return type(value) in (int, float)
+
+    def _check_numbers(self, left, right, expression):
+
+        if not self._is_number(left) or not self._is_number(right):
+            raise LujinError(
+                f"Operator '{expression.op}' requires numbers",
+                expression.line,
+                expression.col
+            )
+
+    # --------------------------------
+    # STATEMENT EXECUTION
+    # --------------------------------
+
     def execute(self, statement):
 
-        # Print
+        # Print statement
         if isinstance(statement, PrintStmt):
+
             value = self.evaluate(statement.expression)
+
             print(value)
             return
 
         # Variable declaration
         if isinstance(statement, LetStmt):
+
             value = self.evaluate(statement.value)
 
             self.environment.define(
                 statement.name,
                 value
             )
+
+            return
+
+        # Constant declaration
+        if isinstance(statement, ConstStmt):
+
+            value = self.evaluate(statement.value)
+
+            self.environment.define_constant(
+                statement.name,
+                value
+            )
+
+            return
+
+        # Variable assignment
+        if isinstance(statement, AssignStmt):
+
+            value = self.evaluate(statement.value)
+
+            self.environment.assign(
+                statement.name,
+                value,
+                statement.line,
+                statement.col
+            )
+
             return
 
         raise LujinError(
@@ -61,7 +164,10 @@ class Interpreter:
             statement.col
         )
 
-    # Run complete program
+    # --------------------------------
+    # COMPLETE PROGRAM EXECUTION
+    # --------------------------------
+
     def run(self, program):
 
         if not isinstance(program, Program):
