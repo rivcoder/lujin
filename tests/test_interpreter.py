@@ -488,3 +488,27 @@ def test_invalid_string_number_addition():
         match="requires two numbers or two strings"
     ):
         interpreter.evaluate(expression)
+
+# TEST 26: Division Error Location
+
+def test_division_error_location():
+
+    interpreter = Interpreter()
+
+    expression = BinaryOp(
+        "/",
+        Literal(20, 1, 1),
+        Literal(0, 1, 6),
+        7,
+        12
+    )
+
+    with pytest.raises(LujinError) as error:
+        interpreter.evaluate(expression)
+
+    assert error.value.line == 7
+    assert error.value.col == 12
+
+    assert str(error.value) == (
+        "line 7, col 12: Division by zero"
+    )
