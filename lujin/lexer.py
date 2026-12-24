@@ -1,7 +1,7 @@
 """Lujin lexer (v0.1): turns source text into tokens, with line and column."""
 
 from dataclasses import dataclass
-from .errors import LujinError
+from .errors import LujinError, LujinLexicalError
 
 KEYWORDS = {
     "print", "let", "const",
@@ -83,14 +83,14 @@ def tokenize(source):
             chars = []
             while True:
                 if i >= n or source[i] == "\n":
-                    raise LujinError("unterminated string", start_line, start_col)
+                    raise LujinLexicalError("unterminated string", start_line, start_col)
                 c = source[i]
                 if c == '"':
                     advance()
                     break
                 if c == "\\":
                     if i + 1 >= n or source[i + 1] not in ESCAPES:
-                        raise LujinError("unknown escape sequence", line, col)
+                        raise LujinLexicalError("unknown escape sequence", line, col)
                     chars.append(ESCAPES[source[i + 1]])
                     advance(2)
                     continue
@@ -124,7 +124,7 @@ def tokenize(source):
             if word in KEYWORDS:
                 tokens.append(Token("KEYWORD", word, start_line, start_col))
             elif word in RESERVED:
-                raise LujinError(f"'{word}' is reserved for a future version", start_line, start_col)
+                raise LujinLexicalError(f"'{word}' is reserved for a future version", start_line, start_col)
             else:
                 tokens.append(Token("IDENT", word, start_line, start_col))
             continue
@@ -136,7 +136,7 @@ def tokenize(source):
                 advance(len(op))
                 break
         else:
-            raise LujinError(f"unexpected character {ch!r}", line, col)
+            raise LujinLexicalError(f"unexpected character {ch!r}", line, col)
 
     tokens.append(Token("EOF", None, line, col))
     return tokens

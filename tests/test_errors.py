@@ -10,6 +10,7 @@ import pytest
 from lujin.ast_nodes import BinaryOp, Literal
 from lujin.interpreter import Interpreter
 from lujin.environment import Environment
+from lujin.lexer import tokenize
 
 # TEST 1: Base Error
 
@@ -120,3 +121,16 @@ def test_environment_constant_reassignment_category():
     assert error.value.category == "Runtime Error"
     assert error.value.line == 5
     assert error.value.col == 2
+
+# TEST 8: Actual Lexical Error Classification
+
+def test_lexer_lexical_error_category():
+
+    source = "print 1\n  @"
+
+    with pytest.raises(LujinLexicalError) as error:
+        tokenize(source)
+
+    assert error.value.category == "Lexical Error"
+    assert error.value.line == 2
+    assert error.value.col == 3
