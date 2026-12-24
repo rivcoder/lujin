@@ -1,5 +1,5 @@
 
-from .errors import LujinError
+from .errors import LujinRuntimeError
 
 
 class Environment:
@@ -21,7 +21,7 @@ class Environment:
     def get(self, name, line, col):
 
         if name not in self.values:
-            raise LujinError(
+            raise LujinRuntimeError(
                 f"Undefined variable '{name}'",
                 line,
                 col
@@ -34,7 +34,7 @@ class Environment:
 
         # Check whether variable exists
         if name not in self.values:
-            raise LujinError(
+            raise LujinRuntimeError(
                 f"Undefined variable '{name}'",
                 line,
                 col
@@ -42,7 +42,7 @@ class Environment:
 
         # Prevent constant reassignment
         if name in self.constants:
-            raise LujinError(
+            raise LujinRuntimeError(
                 f"Cannot reassign constant '{name}'",
                 line,
                 col

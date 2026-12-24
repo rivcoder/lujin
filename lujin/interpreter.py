@@ -10,7 +10,7 @@ from .ast_nodes import (
     Program
 )
 
-from .errors import LujinError
+from .errors import LujinRuntimeError
 from .environment import Environment
 
 
@@ -52,7 +52,7 @@ class Interpreter:
                 if self._is_number(left) and self._is_number(right):
                     return left + right
 
-                raise LujinError(
+                raise LujinRuntimeError(
                     "Operator '+' requires two numbers or two strings",
                     expression.line,
                     expression.col
@@ -70,7 +70,7 @@ class Interpreter:
                 self._check_numbers(left, right, expression)
 
                 if right == 0:
-                    raise LujinError(
+                    raise LujinRuntimeError(
                         "Division by zero",
                         expression.line,
                         expression.col
@@ -78,13 +78,13 @@ class Interpreter:
 
                 return left / right
 
-            raise LujinError(
+            raise LujinRuntimeError(
                 f"Unknown operator '{op}'",
                 expression.line,
                 expression.col
             )
 
-        raise LujinError(
+        raise LujinRuntimeError(
             f"Unsupported expression: {type(expression).__name__}",
             expression.line,
             expression.col
@@ -100,7 +100,7 @@ class Interpreter:
     def _check_numbers(self, left, right, expression):
 
         if not self._is_number(left) or not self._is_number(right):
-            raise LujinError(
+            raise LujinRuntimeError(
                 f"Operator '{expression.op}' requires numbers",
                 expression.line,
                 expression.col
@@ -158,7 +158,7 @@ class Interpreter:
 
             return
 
-        raise LujinError(
+        raise LujinRuntimeError(
             f"Unsupported statement: {type(statement).__name__}",
             statement.line,
             statement.col
