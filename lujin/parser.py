@@ -1,6 +1,6 @@
 """Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
 
-from .ast_nodes import LetStmt, Literal, PrintStmt, Program
+from .ast_nodes import LetStmt, Literal, PrintStmt, Program, Variable
 from .errors import LujinError
 from .lexer import tokenize
 
@@ -95,6 +95,9 @@ class Parser:
             self.advance()
             values = {"true": True, "false": False, "none": None}
             return Literal(values[tok.value], tok.line, tok.col)
+        if tok.type == "IDENT":
+            self.advance()
+            return Variable(tok.value, tok.line, tok.col)
         self.error(f"expected a value, found {self.describe(tok)}")
 
 

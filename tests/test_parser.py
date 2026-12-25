@@ -1,6 +1,6 @@
 import pytest
 from lujin.parser import parse
-from lujin.ast_nodes import LetStmt, PrintStmt, Literal
+from lujin.ast_nodes import LetStmt, PrintStmt, Literal, Variable
 from lujin.errors import LujinError
 
 
@@ -79,3 +79,15 @@ def test_let_missing_equals():
 def test_let_missing_value():
     with pytest.raises(LujinError, match="expected a value"):
         parse("let x =")
+
+
+def test_print_variable():
+    stmt = parse("print age").statements[0]
+    assert isinstance(stmt.expression, Variable)
+    assert stmt.expression.name == "age"
+
+
+def test_let_from_variable():
+    stmt = parse("let b = a").statements[0]
+    assert isinstance(stmt.value, Variable)
+    assert stmt.value.name == "a"
