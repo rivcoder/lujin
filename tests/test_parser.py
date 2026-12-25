@@ -1,6 +1,6 @@
 import pytest
 from lujin.parser import parse
-from lujin.ast_nodes import LetStmt, PrintStmt, Literal, Variable
+from lujin.ast_nodes import BinaryOp, LetStmt, PrintStmt, Literal, Variable
 from lujin.errors import LujinError
 
 
@@ -91,3 +91,42 @@ def test_let_from_variable():
     stmt = parse("let b = a").statements[0]
     assert isinstance(stmt.value, Variable)
     assert stmt.value.name == "a"
+
+
+
+
+def test_addition():
+    expr = parse("print 1 + 2").statements[0].expression
+    assert isinstance(expr, BinaryOp)
+    assert expr.op == "+"
+    assert expr.left.value == 1
+    assert expr.right.value == 2
+
+
+def test_multiplication_binds_tighter():
+    expr = parse("print 2 + 3 * 4").statements[0].expression
+    assert expr.op == "+"
+    assert expr.right.op == "*"
+
+
+def test_parentheses_change_order():
+    expr = parse("print (2 + 3) * 4").statements[0].expression
+    assert expr.op == "*"
+    assert expr.left.op == "+"
+
+
+def test_subtraction_is_left_to_right():
+    expr = parse("print 10 - 4 - 3").statements[0].expression
+    assert expr.op == "-"
+    assert expr.left.op == "-"
+    assert expr.right.value == 3
+
+
+def test_missing_closing_paren():
+    with pytest.raises(LujinError, match="expected '\\)'"):
+        parse("print (2 + 3")
+
+
+def test_missing_right_side():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("print 2 +")

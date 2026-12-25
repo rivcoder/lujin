@@ -1,6 +1,6 @@
 """Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
 
-from .ast_nodes import LetStmt, Literal, PrintStmt, Program, Variable
+from .ast_nodes import BinaryOp, LetStmt, Literal, PrintStmt, Program, Variable
 from .errors import LujinError
 from .lexer import tokenize
 
@@ -84,7 +84,20 @@ class Parser:
     # ---------- expressions ----------
 
     def parse_expression(self):
-        return self.parse_factor()
+        left = self.parse_term()
+        while self.peek().type == "OP" and self.peek().value in ("+", "-"):
+            op = self.advance()
+            right = self.parse_term()
+            left = BinaryOp(op.value, left, right, op.line, op.col)
+        return left
+
+    def parse_term(self):
+        left = self.parse_factor()
+        while self.peek().type == "OP" and self.peek().value in ("*", "/"):
+            op = self.advance()
+            right = self.parse_factor()
+            left = BinaryOp(op.value, left, right, op.line, op.col)
+        return left
 
     def parse_factor(self):
         tok = self.peek()
@@ -98,6 +111,14 @@ class Parser:
         if tok.type == "IDENT":
             self.advance()
             return Variable(tok.value, tok.line, tok.col)
+        if tok.type == "OP" and tok.value == "(":
+            self.advance()
+            inner = self.parse_expression()
+            close = self.peek()
+            if close.type != "OP" or close.value != ")":
+                self.error(f"expected ')', found {self.describe(close)}")
+            self.advance()
+            return inner
         self.error(f"expected a value, found {self.describe(tok)}")
 
 
