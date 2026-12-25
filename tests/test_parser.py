@@ -1,6 +1,6 @@
 import pytest
 from lujin.parser import parse
-from lujin.ast_nodes import PrintStmt, Literal
+from lujin.ast_nodes import LetStmt, PrintStmt, Literal
 from lujin.errors import LujinError
 
 
@@ -46,3 +46,36 @@ def test_extra_token_on_line():
 def test_unknown_statement():
     with pytest.raises(LujinError, match="unexpected"):
         parse("stop")
+
+
+def test_let_number():
+    stmt = parse("let age = 20").statements[0]
+    assert isinstance(stmt, LetStmt)
+    assert stmt.name == "age"
+    assert stmt.value.value == 20
+
+
+def test_let_string():
+    stmt = parse('let name = "Riv"').statements[0]
+    assert stmt.name == "name"
+    assert stmt.value.value == "Riv"
+
+
+def test_let_position():
+    stmt = parse("\nlet x = 1").statements[0]
+    assert (stmt.line, stmt.col) == (2, 1)
+
+
+def test_let_missing_name():
+    with pytest.raises(LujinError, match="expected a name"):
+        parse("let = 5")
+
+
+def test_let_missing_equals():
+    with pytest.raises(LujinError, match="expected '='"):
+        parse("let x 5")
+
+
+def test_let_missing_value():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("let x =")

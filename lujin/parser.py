@@ -1,6 +1,6 @@
 """Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
 
-from .ast_nodes import Literal, PrintStmt, Program
+from .ast_nodes import LetStmt, Literal, PrintStmt, Program
 from .errors import LujinError
 from .lexer import tokenize
 
@@ -50,6 +50,8 @@ class Parser:
     def parse_statement(self):
         if self.is_keyword("print"):
             return self.parse_print()
+        if self.is_keyword("let"):
+            return self.parse_let()
         self.error(f"unexpected {self.describe(self.peek())}")
 
     def parse_print(self):
@@ -57,6 +59,20 @@ class Parser:
         value = self.parse_expression()
         self.end_of_statement()
         return PrintStmt(value, tok.line, tok.col)
+
+    def parse_let(self):
+        tok = self.advance()  # the 'let' keyword
+        name_tok = self.peek()
+        if name_tok.type != "IDENT":
+            self.error(f"expected a name after 'let', found {self.describe(name_tok)}")
+        self.advance()
+        eq = self.peek()
+        if eq.type != "OP" or eq.value != "=":
+            self.error(f"expected '=' after the name, found {self.describe(eq)}")
+        self.advance()
+        value = self.parse_expression()
+        self.end_of_statement()
+        return LetStmt(name_tok.value, value, tok.line, tok.col)
 
     def end_of_statement(self):
         tok = self.peek()
