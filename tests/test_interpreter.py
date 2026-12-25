@@ -97,3 +97,49 @@ def test_undefined_variable():
 
     with pytest.raises(LujinError):
         interpreter.evaluate(variable)
+
+
+
+
+def run_and_capture(source, capsys):
+    Interpreter().run(parse(source))
+    return capsys.readouterr().out
+
+
+def test_addition(capsys):
+    assert run_and_capture("print 2 + 3", capsys) == "5\n"
+
+
+def test_math_order(capsys):
+    assert run_and_capture("print 2 + 3 * 4", capsys) == "14\n"
+
+
+def test_parentheses(capsys):
+    assert run_and_capture("print (2 + 3) * 4", capsys) == "20\n"
+
+
+def test_division_whole_and_decimal(capsys):
+    assert run_and_capture("print 6 / 3\nprint 7 / 2", capsys) == "2\n3.5\n"
+
+
+def test_join_strings(capsys):
+    assert run_and_capture('print "Hello, " + "Lujin"', capsys) == "Hello, Lujin\n"
+
+
+def test_math_with_variable(capsys):
+    assert run_and_capture("let year = 2026\nprint year + 1", capsys) == "2027\n"
+
+
+def test_divide_by_zero():
+    with pytest.raises(LujinError, match="divide by zero"):
+        Interpreter().run(parse("print 1 / 0"))
+
+
+def test_mixed_types():
+    with pytest.raises(LujinError, match="string and number"):
+        Interpreter().run(parse('print "a" + 1'))
+
+
+def test_bool_is_not_a_number():
+    with pytest.raises(LujinError, match="bool and number"):
+        Interpreter().run(parse("print true + 1"))
