@@ -1,6 +1,6 @@
 import pytest
 from lujin.parser import parse
-from lujin.ast_nodes import BinaryOp, LetStmt, PrintStmt, Literal, Variable
+from lujin.ast_nodes import BinaryOp, ConstStmt, LetStmt, PrintStmt, Literal, Variable
 from lujin.errors import LujinError
 
 
@@ -130,3 +130,27 @@ def test_missing_closing_paren():
 def test_missing_right_side():
     with pytest.raises(LujinError, match="expected a value"):
         parse("print 2 +")
+
+
+
+
+def test_const_number():
+    stmt = parse("const PI = 3").statements[0]
+    assert isinstance(stmt, ConstStmt)
+    assert stmt.name == "PI"
+    assert stmt.value.value == 3
+
+
+def test_const_with_math():
+    stmt = parse("const total = 2 + 3").statements[0]
+    assert stmt.value.op == "+"
+
+
+def test_const_missing_name():
+    with pytest.raises(LujinError, match="expected a name after 'const'"):
+        parse("const = 5")
+
+
+def test_const_missing_equals():
+    with pytest.raises(LujinError, match="expected '='"):
+        parse("const x 5")

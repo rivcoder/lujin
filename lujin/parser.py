@@ -1,6 +1,8 @@
 """Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
 
-from .ast_nodes import BinaryOp, LetStmt, Literal, PrintStmt, Program, Variable
+from .ast_nodes import (
+    BinaryOp, ConstStmt, LetStmt, Literal, PrintStmt, Program, Variable,
+)
 from .errors import LujinError
 from .lexer import tokenize
 
@@ -51,7 +53,9 @@ class Parser:
         if self.is_keyword("print"):
             return self.parse_print()
         if self.is_keyword("let"):
-            return self.parse_let()
+            return self.parse_declaration(LetStmt)
+        if self.is_keyword("const"):
+            return self.parse_declaration(ConstStmt)
         self.error(f"unexpected {self.describe(self.peek())}")
 
     def parse_print(self):
@@ -60,11 +64,12 @@ class Parser:
         self.end_of_statement()
         return PrintStmt(value, tok.line, tok.col)
 
-    def parse_let(self):
-        tok = self.advance()  # the 'let' keyword
+    def parse_declaration(self, node_class):
+        tok = self.advance()  # the 'let' or 'const' keyword
+        word = tok.value
         name_tok = self.peek()
         if name_tok.type != "IDENT":
-            self.error(f"expected a name after 'let', found {self.describe(name_tok)}")
+            self.error(f"expected a name after '{word}', found {self.describe(name_tok)}")
         self.advance()
         eq = self.peek()
         if eq.type != "OP" or eq.value != "=":
@@ -72,7 +77,7 @@ class Parser:
         self.advance()
         value = self.parse_expression()
         self.end_of_statement()
-        return LetStmt(name_tok.value, value, tok.line, tok.col)
+        return node_class(name_tok.value, value, tok.line, tok.col)
 
     def end_of_statement(self):
         tok = self.peek()
