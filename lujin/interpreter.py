@@ -1,4 +1,5 @@
 from .ast_nodes import (
+    BinaryOp,
     Literal,
     Variable,
     PrintStmt,
@@ -30,11 +31,69 @@ class Interpreter:
                 expression.col
             )
 
+        # Math: + - * /
+        if isinstance(expression, BinaryOp):
+            left = self.evaluate(expression.left)
+            right = self.evaluate(expression.right)
+            return self.calculate(expression, left, right)
+
         raise LujinError(
             f"Unsupported expression: {type(expression).__name__}",
             expression.line,
             expression.col
         )
+
+    # Calculate one math operation
+    def calculate(self, node, left, right):
+        op = node.op
+
+        # "+" also joins two strings
+        if op == "+" and isinstance(left, str) and isinstance(right, str):
+            return left + right
+
+        if not self.is_number(left) or not self.is_number(right):
+            raise LujinError(
+                f"Cannot use '{op}' with {self.type_name(left)} "
+                f"and {self.type_name(right)}",
+                node.line,
+                node.col
+            )
+
+        if op == "+":
+            return left + right
+        if op == "-":
+            return left - right
+        if op == "*":
+            return left * right
+        if op == "/":
+            if right == 0:
+                raise LujinError(
+                    "Cannot divide by zero",
+                    node.line,
+                    node.col
+                )
+            result = left / right
+            # 6 / 3 gives 2, not 2.0
+            return int(result) if result == int(result) else result
+
+        raise LujinError(
+            f"Unknown operator '{op}'",
+            node.line,
+            node.col
+        )
+
+    def is_number(self, value):
+        # True and False are not numbers in Lujin
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+    def type_name(self, value):
+        if isinstance(value, bool):
+            return "bool"
+        if value is None:
+            return "none"
+        if isinstance(value, str):
+            return "string"
+        return "number"
 
     # Execute statements
     def execute(self, statement):
