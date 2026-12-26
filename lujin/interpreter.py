@@ -1,5 +1,6 @@
 from .ast_nodes import (
     BinaryOp,
+    ConstStmt,
     Literal,
     Variable,
     PrintStmt,
@@ -110,7 +111,21 @@ class Interpreter:
 
             self.environment.define(
                 statement.name,
-                value
+                value,
+                statement.line,
+                statement.col
+            )
+            return
+
+        # Constant declaration
+        if isinstance(statement, ConstStmt):
+            value = self.evaluate(statement.value)
+
+            self.environment.define_constant(
+                statement.name,
+                value,
+                statement.line,
+                statement.col
             )
             return
 

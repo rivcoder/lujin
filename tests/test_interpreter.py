@@ -143,3 +143,29 @@ def test_mixed_types():
 def test_bool_is_not_a_number():
     with pytest.raises(LujinError, match="bool and number"):
         Interpreter().run(parse("print true + 1"))
+
+
+
+
+def test_const_can_be_read(capsys):
+    assert run_and_capture("const PI = 3\nprint PI", capsys) == "3\n"
+
+
+def test_const_cannot_be_redeclared_with_let():
+    with pytest.raises(LujinError, match="Cannot change constant 'PI'"):
+        Interpreter().run(parse("const PI = 3\nlet PI = 4"))
+
+
+def test_const_cannot_be_declared_twice():
+    with pytest.raises(LujinError, match="Cannot change constant"):
+        Interpreter().run(parse("const a = 1\nconst a = 2"))
+
+
+def test_const_error_position():
+    with pytest.raises(LujinError) as info:
+        Interpreter().run(parse("const a = 1\nlet a = 2"))
+    assert (info.value.line, info.value.col) == (2, 1)
+
+
+def test_let_can_be_changed(capsys):
+    assert run_and_capture("let x = 1\nlet x = 2\nprint x", capsys) == "2\n"

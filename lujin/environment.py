@@ -5,9 +5,22 @@ class Environment:
 
     def __init__(self):
         self.values = {}
+        self.constants = set()
 
-    def define(self, name, value):
+    def define(self, name, value, line=0, col=0):
+        # A constant can never be changed or declared again
+        if name in self.constants:
+            raise LujinError(
+                f"Cannot change constant '{name}'",
+                line,
+                col
+            )
+
         self.values[name] = value
+
+    def define_constant(self, name, value, line=0, col=0):
+        self.define(name, value, line, col)
+        self.constants.add(name)
 
     def get(self, name, line, col):
 
