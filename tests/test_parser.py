@@ -1,6 +1,6 @@
 import pytest
 from lujin.parser import parse
-from lujin.ast_nodes import BinaryOp, ConstStmt, LetStmt, PrintStmt, Literal, Variable
+from lujin.ast_nodes import AssignStmt, BinaryOp, ConstStmt, LetStmt, PrintStmt, Literal, Variable
 from lujin.errors import LujinError
 
 
@@ -154,3 +154,32 @@ def test_const_missing_name():
 def test_const_missing_equals():
     with pytest.raises(LujinError, match="expected '='"):
         parse("const x 5")
+
+
+
+
+def test_assignment():
+    stmt = parse("age = 21").statements[0]
+    assert isinstance(stmt, AssignStmt)
+    assert stmt.name == "age"
+    assert stmt.value.value == 21
+
+
+def test_assignment_with_math():
+    stmt = parse("x = y + 1").statements[0]
+    assert stmt.value.op == "+"
+
+
+def test_assignment_missing_equals():
+    with pytest.raises(LujinError, match="expected '=' after 'age'"):
+        parse("age 5")
+
+
+def test_assignment_missing_value():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("age =")
+
+
+def test_bare_name_is_an_error():
+    with pytest.raises(LujinError, match="expected '='"):
+        parse("age")
