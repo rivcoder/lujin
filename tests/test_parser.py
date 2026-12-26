@@ -1,6 +1,8 @@
 import pytest
 from lujin.parser import parse
-from lujin.ast_nodes import AssignStmt, BinaryOp, ConstStmt, LetStmt, PrintStmt, Literal, Variable
+from lujin.ast_nodes import (
+    AssignStmt, BinaryOp, ConstStmt, LetStmt, PrintStmt, Literal, UnaryOp, Variable,
+)
 from lujin.errors import LujinError
 
 
@@ -183,3 +185,40 @@ def test_assignment_missing_value():
 def test_bare_name_is_an_error():
     with pytest.raises(LujinError, match="expected '='"):
         parse("age")
+
+
+
+
+def test_negative_number():
+    expr = parse("print -5").statements[0].expression
+    assert isinstance(expr, UnaryOp)
+    assert expr.op == "-"
+    assert expr.operand.value == 5
+
+
+def test_minus_after_operator():
+    expr = parse("print 5 - -3").statements[0].expression
+    assert expr.op == "-"
+    assert isinstance(expr.right, UnaryOp)
+
+
+def test_negative_binds_tighter_than_multiply():
+    expr = parse("print 2 * -3").statements[0].expression
+    assert expr.op == "*"
+    assert isinstance(expr.right, UnaryOp)
+
+
+def test_negative_of_parentheses():
+    expr = parse("print -(2 + 3)").statements[0].expression
+    assert isinstance(expr, UnaryOp)
+    assert expr.operand.op == "+"
+
+
+def test_double_negative():
+    expr = parse("print --4").statements[0].expression
+    assert isinstance(expr.operand, UnaryOp)
+
+
+def test_minus_without_value():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("print -")

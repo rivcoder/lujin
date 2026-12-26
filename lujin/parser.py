@@ -2,7 +2,7 @@
 
 from .ast_nodes import (
     AssignStmt, BinaryOp, ConstStmt, LetStmt, Literal, PrintStmt, Program,
-    Variable,
+    UnaryOp, Variable,
 )
 from .errors import LujinError
 from .lexer import tokenize
@@ -110,12 +110,20 @@ class Parser:
         return left
 
     def parse_term(self):
-        left = self.parse_factor()
+        left = self.parse_unary()
         while self.peek().type == "OP" and self.peek().value in ("*", "/"):
             op = self.advance()
-            right = self.parse_factor()
+            right = self.parse_unary()
             left = BinaryOp(op.value, left, right, op.line, op.col)
         return left
+
+    def parse_unary(self):
+        tok = self.peek()
+        if tok.type == "OP" and tok.value == "-":
+            self.advance()
+            operand = self.parse_unary()
+            return UnaryOp("-", operand, tok.line, tok.col)
+        return self.parse_factor()
 
     def parse_factor(self):
         tok = self.peek()

@@ -28,6 +28,14 @@ class BinaryOp:
     col: int
 
 
+@dataclass
+class UnaryOp:
+    op: str            # "-" (negative sign) or "not"
+    operand: object
+    line: int
+    col: int
+
+
 # ---------- Statements (things that do something) ----------
 
 @dataclass
