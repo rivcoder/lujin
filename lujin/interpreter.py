@@ -1,4 +1,5 @@
 from .ast_nodes import (
+    AssignStmt,
     BinaryOp,
     ConstStmt,
     Literal,
@@ -127,6 +128,20 @@ class Interpreter:
                 statement.line,
                 statement.col
             )
+            return
+
+        # Variable assignment
+        if isinstance(statement, AssignStmt):
+
+            value = self.evaluate(statement.value)
+
+            self.environment.assign(
+                statement.name,
+                value,
+                statement.line,
+                statement.col
+            )
+
             return
 
         raise LujinError(
