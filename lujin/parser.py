@@ -1,8 +1,8 @@
 """Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
 
 from .ast_nodes import (
-    AssignStmt, BinaryOp, ConstStmt, LetStmt, Literal, PrintStmt, Program,
-    UnaryOp, Variable,
+    AssignStmt, BinaryOp, Block, ConstStmt, IfStmt, LetStmt, Literal, PrintStmt,
+    Program, UnaryOp, Variable,
 )
 from .errors import LujinError
 from .lexer import tokenize
@@ -59,6 +59,12 @@ class Parser:
             return self.parse_declaration(LetStmt)
         if self.is_keyword("const"):
             return self.parse_declaration(ConstStmt)
+        if self.is_keyword("if"):
+            stmt = self.parse_if()
+            self.end_of_statement()
+            return stmt
+        if self.is_keyword("else"):
+            self.error("unexpected 'else' (it must be on the same line as the closing '}' of an if)")
         if self.peek().type == "IDENT":
             return self.parse_assignment()
         self.error(f"unexpected {self.describe(self.peek())}")
@@ -94,10 +100,44 @@ class Parser:
         self.end_of_statement()
         return AssignStmt(name_tok.value, value, name_tok.line, name_tok.col)
 
+    def parse_if(self):
+        tok = self.advance()  # the 'if' keyword
+        condition = self.parse_expression()
+        then_block = self.parse_block()
+        else_branch = None
+        if self.is_keyword("else"):
+            self.advance()
+            if self.is_keyword("if"):
+                else_branch = self.parse_if()
+            else:
+                else_branch = self.parse_block()
+        return IfStmt(condition, then_block, else_branch, tok.line, tok.col)
+
+    def parse_block(self):
+        open_tok = self.peek()
+        if open_tok.type != "OP" or open_tok.value != "{":
+            self.error(f"expected '{{' to start the block, found {self.describe(open_tok)}")
+        self.advance()
+        statements = []
+        while True:
+            tok = self.peek()
+            if tok.type == "NEWLINE":
+                self.advance()
+                continue
+            if tok.type == "OP" and tok.value == "}":
+                self.advance()
+                break
+            if tok.type == "EOF":
+                self.error("expected '}' to close the block, found end of file", open_tok)
+            statements.append(self.parse_statement())
+        return Block(statements, open_tok.line, open_tok.col)
+
     def end_of_statement(self):
         tok = self.peek()
         if tok.type == "NEWLINE":
             self.advance()
+        elif tok.type == "OP" and tok.value == "}":
+            pass  # a block can end on the same line as its last statement
         elif tok.type != "EOF":
             self.error(f"expected end of line, found {self.describe(tok)}")
 

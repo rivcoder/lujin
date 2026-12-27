@@ -1,7 +1,8 @@
 import pytest
 from lujin.parser import parse
 from lujin.ast_nodes import (
-    AssignStmt, BinaryOp, ConstStmt, LetStmt, PrintStmt, Literal, UnaryOp, Variable,
+    AssignStmt, BinaryOp, Block, ConstStmt, IfStmt, LetStmt, PrintStmt, Literal,
+    UnaryOp, Variable,
 )
 from lujin.errors import LujinError
 
@@ -95,8 +96,6 @@ def test_let_from_variable():
     assert stmt.value.name == "a"
 
 
-
-
 def test_addition():
     expr = parse("print 1 + 2").statements[0].expression
     assert isinstance(expr, BinaryOp)
@@ -134,8 +133,6 @@ def test_missing_right_side():
         parse("print 2 +")
 
 
-
-
 def test_const_number():
     stmt = parse("const PI = 3").statements[0]
     assert isinstance(stmt, ConstStmt)
@@ -156,8 +153,6 @@ def test_const_missing_name():
 def test_const_missing_equals():
     with pytest.raises(LujinError, match="expected '='"):
         parse("const x 5")
-
-
 
 
 def test_assignment():
@@ -185,8 +180,6 @@ def test_assignment_missing_value():
 def test_bare_name_is_an_error():
     with pytest.raises(LujinError, match="expected '='"):
         parse("age")
-
-
 
 
 def test_negative_number():
@@ -224,8 +217,6 @@ def test_minus_without_value():
         parse("print -")
 
 
-
-
 def test_less_than():
     expr = parse("print 1 < 2").statements[0].expression
     assert isinstance(expr, BinaryOp)
@@ -259,8 +250,6 @@ def test_comparisons_cannot_be_chained():
 def test_comparison_missing_right_side():
     with pytest.raises(LujinError, match="expected a value"):
         parse("print 1 <")
-
-
 
 
 def test_and():
@@ -320,3 +309,68 @@ def test_and_missing_right_side():
 def test_not_missing_value():
     with pytest.raises(LujinError, match="expected a value"):
         parse("print not")
+
+
+def test_if_one_line():
+    stmt = parse("if x { print 1 }").statements[0]
+    assert isinstance(stmt, IfStmt)
+    assert stmt.condition.name == "x"
+    assert len(stmt.then_block.statements) == 1
+    assert stmt.else_branch is None
+
+
+def test_if_multiline_block():
+    stmt = parse("if x {\n  print 1\n  print 2\n}").statements[0]
+    assert len(stmt.then_block.statements) == 2
+
+
+def test_if_else():
+    stmt = parse("if x {\n  print 1\n} else {\n  print 2\n}").statements[0]
+    assert isinstance(stmt.else_branch, Block)
+    assert len(stmt.else_branch.statements) == 1
+
+
+def test_else_if_chain():
+    stmt = parse("if a {\n} else if b {\n} else {\n}").statements[0]
+    assert isinstance(stmt.else_branch, IfStmt)
+    assert isinstance(stmt.else_branch.else_branch, Block)
+
+
+def test_if_condition_with_logic():
+    stmt = parse("if a > 1 and b < 2 {\n}").statements[0]
+    assert stmt.condition.op == "and"
+
+
+def test_nested_if():
+    stmt = parse("if a {\n  if b {\n    print 1\n  }\n}").statements[0]
+    assert isinstance(stmt.then_block.statements[0], IfStmt)
+
+
+def test_statement_after_if():
+    program = parse("if x {\n}\nprint 1")
+    assert len(program.statements) == 2
+
+
+def test_if_missing_brace():
+    with pytest.raises(LujinError, match="to start the block"):
+        parse("if x print 1")
+
+
+def test_if_missing_close_brace():
+    with pytest.raises(LujinError, match="to close the block"):
+        parse("if x {\n  print 1\n")
+
+
+def test_if_missing_condition():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("if {\n}")
+
+
+def test_else_on_its_own_line():
+    with pytest.raises(LujinError, match="unexpected 'else'"):
+        parse("if x {\n}\nelse {\n}")
+
+
+def test_stray_close_brace():
+    with pytest.raises(LujinError, match="unexpected"):
+        parse("print 1 }")
