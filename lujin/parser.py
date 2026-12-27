@@ -7,6 +7,8 @@ from .ast_nodes import (
 from .errors import LujinError
 from .lexer import tokenize
 
+COMPARISON_OPS = ("==", "!=", "<", ">", "<=", ">=")
+
 
 class Parser:
     def __init__(self, tokens):
@@ -102,6 +104,21 @@ class Parser:
     # ---------- expressions ----------
 
     def parse_expression(self):
+        return self.parse_comparison()
+
+    def parse_comparison(self):
+        left = self.parse_arith()
+        tok = self.peek()
+        if tok.type == "OP" and tok.value in COMPARISON_OPS:
+            op = self.advance()
+            right = self.parse_arith()
+            after = self.peek()
+            if after.type == "OP" and after.value in COMPARISON_OPS:
+                self.error("comparisons cannot be chained", after)
+            return BinaryOp(op.value, left, right, op.line, op.col)
+        return left
+
+    def parse_arith(self):
         left = self.parse_term()
         while self.peek().type == "OP" and self.peek().value in ("+", "-"):
             op = self.advance()

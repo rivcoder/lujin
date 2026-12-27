@@ -222,3 +222,40 @@ def test_double_negative():
 def test_minus_without_value():
     with pytest.raises(LujinError, match="expected a value"):
         parse("print -")
+
+
+
+
+def test_less_than():
+    expr = parse("print 1 < 2").statements[0].expression
+    assert isinstance(expr, BinaryOp)
+    assert expr.op == "<"
+    assert expr.left.value == 1
+    assert expr.right.value == 2
+
+
+def test_all_comparison_operators():
+    for op in ("==", "!=", "<", ">", "<=", ">="):
+        expr = parse(f"print 1 {op} 2").statements[0].expression
+        assert expr.op == op
+
+
+def test_math_binds_tighter_than_comparison():
+    expr = parse("print 1 + 2 == 3").statements[0].expression
+    assert expr.op == "=="
+    assert expr.left.op == "+"
+
+
+def test_comparison_in_let():
+    stmt = parse("let ok = 5 != 4").statements[0]
+    assert stmt.value.op == "!="
+
+
+def test_comparisons_cannot_be_chained():
+    with pytest.raises(LujinError, match="cannot be chained"):
+        parse("print 1 < 2 < 3")
+
+
+def test_comparison_missing_right_side():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("print 1 <")
