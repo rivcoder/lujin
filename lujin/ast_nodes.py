@@ -85,6 +85,42 @@ class IfStmt:
     col: int
 
 
+@dataclass
+class LoopStmt:
+    condition: object      # an expression, or None for "loop { }" (forever)
+    body: object           # a Block
+    line: int
+    col: int
+
+
+@dataclass
+class RangeLoopStmt:
+    name: str              # the counter, like i in "loop i in 1..5"
+    start: object          # expression
+    end: object            # expression (the loop stops before this value)
+    body: object           # a Block
+    line: int
+    col: int
+
+
+@dataclass
+class BreakStmt:
+    line: int
+    col: int
+
+
+@dataclass
+class ContinueStmt:
+    line: int
+    col: int
+
+
+@dataclass
+class StopStmt:
+    line: int
+    col: int
+
+
 # ---------- The whole program ----------
 
 @dataclass

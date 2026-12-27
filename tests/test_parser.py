@@ -1,8 +1,9 @@
 import pytest
 from lujin.parser import parse
 from lujin.ast_nodes import (
-    AssignStmt, BinaryOp, Block, ConstStmt, IfStmt, LetStmt, PrintStmt, Literal,
-    UnaryOp, Variable,
+    AssignStmt, BinaryOp, Block, BreakStmt, ConstStmt, ContinueStmt, IfStmt,
+    LetStmt, LoopStmt, PrintStmt, Literal, RangeLoopStmt, StopStmt, UnaryOp,
+    Variable,
 )
 from lujin.errors import LujinError
 
@@ -48,7 +49,7 @@ def test_extra_token_on_line():
 
 def test_unknown_statement():
     with pytest.raises(LujinError, match="unexpected"):
-        parse("stop")
+        parse("in")
 
 
 def test_let_number():
@@ -374,3 +375,89 @@ def test_else_on_its_own_line():
 def test_stray_close_brace():
     with pytest.raises(LujinError, match="unexpected"):
         parse("print 1 }")
+
+
+def test_loop_forever():
+    stmt = parse("loop {\n  break\n}").statements[0]
+    assert isinstance(stmt, LoopStmt)
+    assert stmt.condition is None
+    assert isinstance(stmt.body.statements[0], BreakStmt)
+
+
+def test_loop_while_condition():
+    stmt = parse("loop n > 0 {\n  n = n - 1\n}").statements[0]
+    assert isinstance(stmt, LoopStmt)
+    assert stmt.condition.op == ">"
+
+
+def test_loop_variable_condition():
+    stmt = parse("loop x { print x }").statements[0]
+    assert isinstance(stmt, LoopStmt)
+    assert stmt.condition.name == "x"
+
+
+def test_loop_range():
+    stmt = parse("loop i in 1..5 {\n  print i\n}").statements[0]
+    assert isinstance(stmt, RangeLoopStmt)
+    assert stmt.name == "i"
+    assert stmt.start.value == 1
+    assert stmt.end.value == 5
+
+
+def test_loop_range_with_math():
+    stmt = parse("loop i in a + 1..b * 2 {\n}").statements[0]
+    assert stmt.start.op == "+"
+    assert stmt.end.op == "*"
+
+
+def test_break_and_continue_inside_loop():
+    stmt = parse("loop {\n  continue\n  break\n}").statements[0]
+    kinds = [type(s) for s in stmt.body.statements]
+    assert kinds == [ContinueStmt, BreakStmt]
+
+
+def test_break_inside_if_inside_loop():
+    stmt = parse("loop {\n  if x {\n    break\n  }\n}").statements[0]
+    inner_if = stmt.body.statements[0]
+    assert isinstance(inner_if.then_block.statements[0], BreakStmt)
+
+
+def test_stop_anywhere():
+    assert isinstance(parse("stop").statements[0], StopStmt)
+    inner = parse("if x { stop }").statements[0].then_block.statements[0]
+    assert isinstance(inner, StopStmt)
+
+
+def test_break_outside_loop():
+    with pytest.raises(LujinError, match="can only be used inside a loop"):
+        parse("break")
+
+
+def test_continue_outside_loop():
+    with pytest.raises(LujinError, match="can only be used inside a loop"):
+        parse("continue")
+
+
+def test_break_in_if_outside_loop():
+    with pytest.raises(LujinError, match="inside a loop"):
+        parse("if x {\n  break\n}")
+
+
+def test_break_after_loop_ends():
+    with pytest.raises(LujinError, match="inside a loop"):
+        parse("loop {\n}\nbreak")
+
+
+def test_range_missing_dots():
+    with pytest.raises(LujinError, match="in the range"):
+        parse("loop i in 1 5 {\n}")
+
+
+def test_loop_missing_close_brace():
+    with pytest.raises(LujinError, match="to close the block"):
+        parse("loop {\n  print 1\n")
+
+
+def test_stop_with_extra_token():
+    with pytest.raises(LujinError, match="expected end of line"):
+        parse("stop 5")

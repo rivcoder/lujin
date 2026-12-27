@@ -1,8 +1,9 @@
 """Lujin parser: turns a list of tokens into an AST (see docs/grammar.md)."""
 
 from .ast_nodes import (
-    AssignStmt, BinaryOp, Block, ConstStmt, IfStmt, LetStmt, Literal, PrintStmt,
-    Program, UnaryOp, Variable,
+    AssignStmt, BinaryOp, Block, BreakStmt, ConstStmt, ContinueStmt, IfStmt,
+    LetStmt, Literal, LoopStmt, PrintStmt, Program, RangeLoopStmt, StopStmt,
+    UnaryOp, Variable,
 )
 from .errors import LujinError
 from .lexer import tokenize
@@ -14,6 +15,7 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
         self.pos = 0
+        self.loop_depth = 0  # how many loops we are inside right now
 
     # ---------- helpers ----------
 
@@ -63,6 +65,14 @@ class Parser:
             stmt = self.parse_if()
             self.end_of_statement()
             return stmt
+        if self.is_keyword("loop"):
+            stmt = self.parse_loop()
+            self.end_of_statement()
+            return stmt
+        if self.is_keyword("break") or self.is_keyword("continue"):
+            return self.parse_jump()
+        if self.is_keyword("stop"):
+            return self.parse_stop()
         if self.is_keyword("else"):
             self.error("unexpected 'else' (it must be on the same line as the closing '}' of an if)")
         if self.peek().type == "IDENT":
@@ -112,6 +122,50 @@ class Parser:
             else:
                 else_branch = self.parse_block()
         return IfStmt(condition, then_block, else_branch, tok.line, tok.col)
+
+    def parse_loop(self):
+        tok = self.advance()  # the 'loop' keyword
+        nxt = self.peek()
+        after = self.tokens[self.pos + 1] if self.pos + 1 < len(self.tokens) else nxt
+        if nxt.type == "OP" and nxt.value == "{":
+            body = self.parse_loop_body()
+            return LoopStmt(None, body, tok.line, tok.col)
+        if nxt.type == "IDENT" and after.type == "KEYWORD" and after.value == "in":
+            return self.parse_range_loop(tok)
+        condition = self.parse_expression()
+        body = self.parse_loop_body()
+        return LoopStmt(condition, body, tok.line, tok.col)
+
+    def parse_range_loop(self, tok):
+        name_tok = self.advance()  # the counter name
+        self.advance()  # the 'in' keyword
+        start = self.parse_arith()
+        dots = self.peek()
+        if dots.type != "OP" or dots.value != "..":
+            self.error(f"expected '..' in the range, found {self.describe(dots)}")
+        self.advance()
+        end = self.parse_arith()
+        body = self.parse_loop_body()
+        return RangeLoopStmt(name_tok.value, start, end, body, tok.line, tok.col)
+
+    def parse_loop_body(self):
+        self.loop_depth += 1
+        body = self.parse_block()
+        self.loop_depth -= 1
+        return body
+
+    def parse_jump(self):
+        tok = self.advance()  # 'break' or 'continue'
+        if self.loop_depth == 0:
+            self.error(f"'{tok.value}' can only be used inside a loop", tok)
+        self.end_of_statement()
+        node = BreakStmt if tok.value == "break" else ContinueStmt
+        return node(tok.line, tok.col)
+
+    def parse_stop(self):
+        tok = self.advance()  # the 'stop' keyword
+        self.end_of_statement()
+        return StopStmt(tok.line, tok.col)
 
     def parse_block(self):
         open_tok = self.peek()
