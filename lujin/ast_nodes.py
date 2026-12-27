@@ -21,7 +21,7 @@ class Variable:
 
 @dataclass
 class BinaryOp:
-    op: str            # "+", "-", "*", "/"
+    op: str            # "+", "-", "*", "/", comparisons, "and", "or"
     left: object
     right: object
     line: int
@@ -65,6 +65,58 @@ class ConstStmt:
 class AssignStmt:
     name: str
     value: object
+    line: int
+    col: int
+
+
+@dataclass
+class Block:
+    statements: list   # the statements between { and }
+    line: int
+    col: int
+
+
+@dataclass
+class IfStmt:
+    condition: object
+    then_block: object     # a Block
+    else_branch: object    # a Block, another IfStmt (else if), or None
+    line: int
+    col: int
+
+
+@dataclass
+class LoopStmt:
+    condition: object      # an expression, or None for "loop { }" (forever)
+    body: object           # a Block
+    line: int
+    col: int
+
+
+@dataclass
+class RangeLoopStmt:
+    name: str              # the counter, like i in "loop i in 1..5"
+    start: object          # expression
+    end: object            # expression (the loop stops before this value)
+    body: object           # a Block
+    line: int
+    col: int
+
+
+@dataclass
+class BreakStmt:
+    line: int
+    col: int
+
+
+@dataclass
+class ContinueStmt:
+    line: int
+    col: int
+
+
+@dataclass
+class StopStmt:
     line: int
     col: int
 
