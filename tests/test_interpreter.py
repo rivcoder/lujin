@@ -204,3 +204,42 @@ def test_assignment_cannot_change_constant():
         )
 
     assert (error.value.line, error.value.col) == (2, 1)
+
+
+# TEST: Simple negative number
+
+def test_unary_negative_number(capsys):
+    assert run_and_capture(
+        "print -5",
+        capsys
+    ) == "-5\n"
+
+
+# TEST: Negative expression with parentheses
+
+def test_unary_negative_parentheses(capsys):
+    assert run_and_capture(
+        "print -(2 + 3)",
+        capsys
+    ) == "-5\n"
+
+
+# TEST: Negative number inside expression
+
+def test_unary_negative_in_expression(capsys):
+    assert run_and_capture(
+        "print 10 + -2",
+        capsys
+    ) == "8\n"
+
+
+# TEST: Unary minus rejects strings
+
+def test_unary_negative_rejects_string():
+    with pytest.raises(
+        LujinError,
+        match="Cannot use unary '-' with string"
+    ) as error:
+        Interpreter().run(parse('print -"hello"'))
+
+    assert (error.value.line, error.value.col) == (1, 7)
