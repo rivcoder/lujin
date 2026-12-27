@@ -259,3 +259,64 @@ def test_comparisons_cannot_be_chained():
 def test_comparison_missing_right_side():
     with pytest.raises(LujinError, match="expected a value"):
         parse("print 1 <")
+
+
+
+
+def test_and():
+    expr = parse("print a and b").statements[0].expression
+    assert isinstance(expr, BinaryOp)
+    assert expr.op == "and"
+
+
+def test_or():
+    expr = parse("print a or b").statements[0].expression
+    assert expr.op == "or"
+
+
+def test_not():
+    expr = parse("print not a").statements[0].expression
+    assert isinstance(expr, UnaryOp)
+    assert expr.op == "not"
+    assert expr.operand.name == "a"
+
+
+def test_and_binds_tighter_than_or():
+    expr = parse("print a or b and c").statements[0].expression
+    assert expr.op == "or"
+    assert expr.right.op == "and"
+
+
+def test_not_binds_tighter_than_and():
+    expr = parse("print not a and b").statements[0].expression
+    assert expr.op == "and"
+    assert isinstance(expr.left, UnaryOp)
+
+
+def test_comparison_binds_tighter_than_not():
+    expr = parse("print not a == b").statements[0].expression
+    assert expr.op == "not"
+    assert expr.operand.op == "=="
+
+
+def test_logic_with_comparisons():
+    expr = parse("print x > 1 and y < 2").statements[0].expression
+    assert expr.op == "and"
+    assert expr.left.op == ">"
+    assert expr.right.op == "<"
+
+
+def test_parentheses_change_logic_order():
+    expr = parse("print (a or b) and c").statements[0].expression
+    assert expr.op == "and"
+    assert expr.left.op == "or"
+
+
+def test_and_missing_right_side():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("print a and")
+
+
+def test_not_missing_value():
+    with pytest.raises(LujinError, match="expected a value"):
+        parse("print not")

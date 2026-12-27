@@ -104,6 +104,29 @@ class Parser:
     # ---------- expressions ----------
 
     def parse_expression(self):
+        return self.parse_or()
+
+    def parse_or(self):
+        left = self.parse_and()
+        while self.is_keyword("or"):
+            op = self.advance()
+            right = self.parse_and()
+            left = BinaryOp("or", left, right, op.line, op.col)
+        return left
+
+    def parse_and(self):
+        left = self.parse_not()
+        while self.is_keyword("and"):
+            op = self.advance()
+            right = self.parse_not()
+            left = BinaryOp("and", left, right, op.line, op.col)
+        return left
+
+    def parse_not(self):
+        if self.is_keyword("not"):
+            tok = self.advance()
+            operand = self.parse_not()
+            return UnaryOp("not", operand, tok.line, tok.col)
         return self.parse_comparison()
 
     def parse_comparison(self):
