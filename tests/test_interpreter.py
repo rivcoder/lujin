@@ -243,3 +243,58 @@ def test_unary_negative_rejects_string():
         Interpreter().run(parse('print -"hello"'))
 
     assert (error.value.line, error.value.col) == (1, 7)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("0", True),
+        ('""', True),
+        ("none", False),
+        ("false", False),
+        ("42", True),
+    ],
+)
+def test_lujin_truthiness(source, expected):
+    interpreter = Interpreter()
+    expression = parse(f"print {source}").statements[0].expression
+    assert interpreter.is_truthy(interpreter.evaluate(expression)) is expected
+
+
+def test_not_returns_boolean(capsys):
+    assert run_and_capture(
+        "print not false\nprint not 0\nprint not none",
+        capsys,
+    ) == "True\nFalse\nTrue\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("0 and true", True),
+        ('"" and true', True),
+        ("none and true", False),
+        ("false and true", False),
+        ("42 and true", True),
+        ("none or true", True),
+        ("false or false", False),
+        ("0 or false", True),
+    ],
+)
+def test_and_or_return_boolean_values(source, expected, capsys):
+    assert run_and_capture(f"print {source}", capsys) == f"{expected}\n"
+
+
+def test_and_or_short_circuit(capsys):
+    assert run_and_capture(
+        "print false and missing\nprint true or missing",
+        capsys,
+    ) == "False\nTrue\n"
+
+
+def test_and_or_evaluate_right_when_needed():
+    with pytest.raises(LujinError, match="Undefined variable 'missing'"):
+        Interpreter().run(parse("print true and missing"))
+
+    with pytest.raises(LujinError, match="Undefined variable 'missing'"):
+        Interpreter().run(parse("print false or missing"))

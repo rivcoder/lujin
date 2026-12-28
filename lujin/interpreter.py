@@ -19,6 +19,10 @@ class Interpreter:
     def __init__(self):
         self.environment = Environment()
 
+    def is_truthy(self, value):
+        # LUJIN v0.1: only false and none are falsey; every other value is truthy.
+        return value is not False and value is not None
+
     # Evaluate expressions
     def evaluate(self, expression):
 
@@ -38,6 +42,9 @@ class Interpreter:
         if isinstance(expression, UnaryOp):
 
             operand = self.evaluate(expression.operand)
+
+            if expression.op == "not":
+                return not self.is_truthy(operand)
 
             if expression.op == "-":
 
@@ -59,6 +66,17 @@ class Interpreter:
         # Math: + - * /
         if isinstance(expression, BinaryOp):
             left = self.evaluate(expression.left)
+
+            if expression.op == "and":
+                if not self.is_truthy(left):
+                    return False
+                return self.is_truthy(self.evaluate(expression.right))
+
+            if expression.op == "or":
+                if self.is_truthy(left):
+                    return True
+                return self.is_truthy(self.evaluate(expression.right))
+
             right = self.evaluate(expression.right)
             return self.calculate(expression, left, right)
 
