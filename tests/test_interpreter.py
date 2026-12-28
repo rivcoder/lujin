@@ -169,3 +169,77 @@ def test_const_error_position():
 
 def test_let_can_be_changed(capsys):
     assert run_and_capture("let x = 1\nlet x = 2\nprint x", capsys) == "2\n"
+
+
+# TEST: Variable assignment updates existing value
+
+def test_assignment_updates_existing_variable(capsys):
+    assert run_and_capture(
+        "let x = 10\nx = 5\nprint x",
+        capsys
+    ) == "5\n"
+
+
+# TEST: Assignment to undefined variable
+
+def test_assignment_to_undefined_variable():
+    with pytest.raises(
+        LujinError,
+        match="Undefined variable 'x'"
+    ) as error:
+        Interpreter().run(parse("x = 5"))
+
+    assert (error.value.line, error.value.col) == (1, 1)
+
+
+# TEST: Constant cannot be reassigned
+
+def test_assignment_cannot_change_constant():
+    with pytest.raises(
+        LujinError,
+        match="Cannot change constant 'x'"
+    ) as error:
+        Interpreter().run(
+            parse("const x = 10\nx = 20")
+        )
+
+    assert (error.value.line, error.value.col) == (2, 1)
+
+
+# TEST: Simple negative number
+
+def test_unary_negative_number(capsys):
+    assert run_and_capture(
+        "print -5",
+        capsys
+    ) == "-5\n"
+
+
+# TEST: Negative expression with parentheses
+
+def test_unary_negative_parentheses(capsys):
+    assert run_and_capture(
+        "print -(2 + 3)",
+        capsys
+    ) == "-5\n"
+
+
+# TEST: Negative number inside expression
+
+def test_unary_negative_in_expression(capsys):
+    assert run_and_capture(
+        "print 10 + -2",
+        capsys
+    ) == "8\n"
+
+
+# TEST: Unary minus rejects strings
+
+def test_unary_negative_rejects_string():
+    with pytest.raises(
+        LujinError,
+        match="Cannot use unary '-' with string"
+    ) as error:
+        Interpreter().run(parse('print -"hello"'))
+
+    assert (error.value.line, error.value.col) == (1, 7)

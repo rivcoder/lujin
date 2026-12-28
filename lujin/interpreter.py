@@ -1,7 +1,9 @@
 from .ast_nodes import (
+    AssignStmt,
     BinaryOp,
     ConstStmt,
     Literal,
+    UnaryOp,
     Variable,
     PrintStmt,
     LetStmt,
@@ -28,6 +30,28 @@ class Interpreter:
         if isinstance(expression, Variable):
             return self.environment.get(
                 expression.name,
+                expression.line,
+                expression.col
+            )
+
+        # Unary operations
+        if isinstance(expression, UnaryOp):
+
+            operand = self.evaluate(expression.operand)
+
+            if expression.op == "-":
+
+                if not self.is_number(operand):
+                    raise LujinError(
+                        f"Cannot use unary '-' with {self.type_name(operand)}",
+                        expression.line,
+                        expression.col
+                    )
+
+                return -operand
+
+            raise LujinError(
+                f"Unknown unary operator '{expression.op}'",
                 expression.line,
                 expression.col
             )
@@ -127,6 +151,20 @@ class Interpreter:
                 statement.line,
                 statement.col
             )
+            return
+
+        # Variable assignment
+        if isinstance(statement, AssignStmt):
+
+            value = self.evaluate(statement.value)
+
+            self.environment.assign(
+                statement.name,
+                value,
+                statement.line,
+                statement.col
+            )
+
             return
 
         raise LujinError(

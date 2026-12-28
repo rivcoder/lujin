@@ -32,3 +32,25 @@ class Environment:
             )
 
         return self.values[name]
+
+    # Update an existing variable
+    def assign(self, name, value, line, col):
+
+        # Check whether variable exists
+        if name not in self.values:
+            raise LujinError(
+                f"Undefined variable '{name}'",
+                line,
+                col
+            )
+
+        # Prevent constant reassignment
+        if name in self.constants:
+            raise LujinError(
+                f"Cannot change constant '{name}'",
+                line,
+                col
+            )
+
+        # Update variable value
+        self.values[name] = value
