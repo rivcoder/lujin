@@ -75,8 +75,8 @@ The parser decides which shape it is by looking right after `loop`:
 | comparisons | done |
 | `and`, `or`, `not` | done |
 | `if` / `else` and blocks | done |
-| `loop` (three shapes) | planned |
-| `break`, `continue`, `stop` | planned |
+| `loop` (three shapes) | done |
+| `break`, `continue`, `stop` | done |
 
 ## Examples
 
