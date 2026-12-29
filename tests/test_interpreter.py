@@ -298,3 +298,47 @@ def test_and_or_evaluate_right_when_needed():
 
     with pytest.raises(LujinError, match="Undefined variable 'missing'"):
         Interpreter().run(parse("print false or missing"))
+
+
+# IF / ELSE EXECUTION TESTS
+
+def test_if_true_branch(capsys):
+    assert run_and_capture(
+        'if true {\n    print "YES"\n}',
+        capsys
+    ) == "YES\n"
+
+
+def test_if_false_without_else(capsys):
+    assert run_and_capture(
+        'if false {\n    print "YES"\n}',
+        capsys
+    ) == ""
+
+
+def test_else_branch(capsys):
+    assert run_and_capture(
+        'if false {\n    print "YES"\n} else {\n    print "NO"\n}',
+        capsys
+    ) == "NO\n"
+
+
+def test_else_if_branch(capsys):
+    assert run_and_capture(
+        'if false {\n    print "ONE"\n} else if true {\n    print "TWO"\n} else {\n    print "THREE"\n}',
+        capsys
+    ) == "TWO\n"
+
+
+def test_nested_if(capsys):
+    assert run_and_capture(
+        'if true {\n    if true {\n        print "NESTED"\n    }\n}',
+        capsys
+    ) == "NESTED\n"
+
+
+def test_if_uses_lujin_truthiness(capsys):
+    assert run_and_capture(
+        'if 0 {\n    print "ZERO"\n}\nif none {\n    print "NONE"\n}',
+        capsys
+    ) == "ZERO\n"

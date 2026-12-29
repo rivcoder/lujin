@@ -1,6 +1,7 @@
 from .ast_nodes import (
     AssignStmt,
     BinaryOp,
+    IfStmt,
     ConstStmt,
     Literal,
     UnaryOp,
@@ -140,6 +141,19 @@ class Interpreter:
 
     # Execute statements
     def execute(self, statement):
+
+        # Conditional execution
+        if isinstance(statement, IfStmt):
+            if self.is_truthy(self.evaluate(statement.condition)):
+                for child in statement.then_block.statements:
+                    self.execute(child)
+            elif statement.else_branch is not None:
+                if isinstance(statement.else_branch, IfStmt):
+                    self.execute(statement.else_branch)
+                else:
+                    for child in statement.else_branch.statements:
+                        self.execute(child)
+            return
 
         # Print
         if isinstance(statement, PrintStmt):
