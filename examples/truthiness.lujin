@@ -1,0 +1,7 @@
+// Only false and none are false. Everything else is true.
+if true { print "true is true" } else { print "true is false" }
+if false { print "false is true" } else { print "false is false" }
+if none { print "none is true" } else { print "none is false" }
+if 0 { print "0 is true" } else { print "0 is false" }
+if "" { print "empty string is true" } else { print "empty string is false" }
+if "hi" { print "text is true" } else { print "text is false" }

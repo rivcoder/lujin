@@ -1,0 +1,10 @@
+// Changing variables, and a constant that stays fixed
+let count = 1
+count = count + 1
+count = count * 10
+print count
+const LIMIT = 100
+print LIMIT - count
+let name = "Riv"
+name = name + "!"
+print name
