@@ -1,0 +1,5 @@
+// Bad code gives a clear error, and the program stops there
+let a = 1
+print a
+print b
+print "this line never runs"

@@ -1,0 +1,18 @@
+// Blocks can sit inside other blocks
+let loggedIn = true
+let isAdmin = false
+
+if loggedIn {
+  print "welcome back"
+  if isAdmin {
+    print "admin tools unlocked"
+  } else {
+    print "standard tools"
+    if not isAdmin and loggedIn {
+      print "ask an admin for more"
+    }
+  }
+} else {
+  print "please log in"
+}
+print "done"
