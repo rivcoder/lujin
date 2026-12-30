@@ -1,0 +1,23 @@
+// if / else if / else: the first true branch runs, the rest are skipped
+let raining = false
+let sunny = true
+
+if raining {
+  print "take an umbrella"
+} else if sunny {
+  print "wear sunglasses"
+} else {
+  print "just go outside"
+}
+
+if raining or none {
+  print "wet"
+} else if not sunny {
+  print "cloudy"
+} else {
+  print "dry and bright"
+}
+
+if sunny and not raining {
+  print "perfect day"
+}
