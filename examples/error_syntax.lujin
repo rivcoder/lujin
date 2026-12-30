@@ -1,0 +1,4 @@
+// A missing closing parenthesis
+print "before"
+print (2 + 3
+print "after"

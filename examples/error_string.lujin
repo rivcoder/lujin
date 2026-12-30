@@ -1,0 +1,4 @@
+// A string that is never closed
+print "start"
+print "oops
+print "end"
