@@ -1,0 +1,7 @@
+// Strings: joining and special characters
+let first = "Rashika"
+let last = "Jain"
+print first + " " + last
+print "She said \"hi\""
+print "line one\nline two"
+print "single quotes are fine: 'ok'"
