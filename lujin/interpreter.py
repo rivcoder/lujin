@@ -91,6 +91,10 @@ class Interpreter:
     def calculate(self, node, left, right):
         op = node.op
 
+        # Comparisons: == != < > <= >=
+        if op in ("==", "!=", "<", ">", "<=", ">="):
+            return self.compare(node, left, right)
+
         # "+" also joins two strings
         if op == "+" and isinstance(left, str) and isinstance(right, str):
             return left + right
@@ -125,6 +129,35 @@ class Interpreter:
             node.line,
             node.col
         )
+
+    # Compare two values
+    def compare(self, node, left, right):
+        op = node.op
+
+        # == and != work on any two values. Different types are never equal,
+        # so true == 1 is false.
+        if op in ("==", "!="):
+            same = self.type_name(left) == self.type_name(right) and left == right
+            return same if op == "==" else not same
+
+        # < > <= >= need two numbers or two strings
+        both_numbers = self.is_number(left) and self.is_number(right)
+        both_strings = isinstance(left, str) and isinstance(right, str)
+        if not (both_numbers or both_strings):
+            raise LujinError(
+                f"Cannot compare {self.type_name(left)} "
+                f"and {self.type_name(right)}",
+                node.line,
+                node.col
+            )
+
+        if op == "<":
+            return left < right
+        if op == ">":
+            return left > right
+        if op == "<=":
+            return left <= right
+        return left >= right
 
     def is_number(self, value):
         # True and False are not numbers in Lujin

@@ -342,3 +342,63 @@ def test_if_uses_lujin_truthiness(capsys):
         'if 0 {\n    print "ZERO"\n}\nif none {\n    print "NONE"\n}',
         capsys
     ) == "ZERO\n"
+
+
+
+
+def test_comparison_operators_in_if(capsys):
+    source = (
+        'if 1 < 2 { print "lt" }\n'
+        'if 2 > 1 { print "gt" }\n'
+        'if 3 <= 3 { print "le" }\n'
+        'if 3 >= 4 { print "no" } else { print "ge is false" }\n'
+        'if 5 == 5 { print "eq" }\n'
+        'if 5 != 6 { print "ne" }\n'
+    )
+    assert run_and_capture(source, capsys) == "lt\ngt\nle\nge is false\neq\nne\n"
+
+
+def test_compare_strings(capsys):
+    source = (
+        'if "a" < "b" { print "alphabetical" }\n'
+        'if "x" == "x" { print "same text" }\n'
+    )
+    assert run_and_capture(source, capsys) == "alphabetical\nsame text\n"
+
+
+def test_equality_checks_the_type(capsys):
+    source = (
+        'if true == 1 { print "bad" } else { print "true is not 1" }\n'
+        'if "1" == 1 { print "bad" } else { print "text is not a number" }\n'
+        'if none == none { print "none equals none" }\n'
+        'if 1 == 1.0 { print "1 equals 1.0" }\n'
+    )
+    assert run_and_capture(source, capsys) == (
+        "true is not 1\ntext is not a number\nnone equals none\n1 equals 1.0\n"
+    )
+
+
+def test_compare_after_math(capsys):
+    source = 'if 1 + 2 == 3 and 5 > 4 { print "math first" }\n'
+    assert run_and_capture(source, capsys) == "math first\n"
+
+
+def test_comparison_in_a_variable(capsys):
+    source = 'let adult = 20 >= 18\nif adult { print "adult" }\n'
+    assert run_and_capture(source, capsys) == "adult\n"
+
+
+def test_ordering_needs_matching_types():
+    with pytest.raises(LujinError, match="Cannot compare string and number"):
+        Interpreter().run(parse('if "a" < 1 { }'))
+
+
+def test_ordering_none_is_an_error():
+    with pytest.raises(LujinError, match="Cannot compare none and number"):
+        Interpreter().run(parse("if none < 1 { }"))
+
+
+def test_compare_error_points_at_the_operator():
+    with pytest.raises(LujinError) as info:
+        Interpreter().run(parse('if "a" < 1 { }'))
+    assert (info.value.line, info.value.col) == (1, 8)
