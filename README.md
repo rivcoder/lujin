@@ -1,5 +1,7 @@
 # Lujin
 
+![Tests](https://github.com/rivcoder/lujin/actions/workflows/tests.yml/badge.svg)
+
 A programming language built from scratch by the **YQTRON** team. The goal is one readable language for frontend, backend and data.
 
 > **Status: very early (v0.1 in progress).** Lujin can run small programs. It is not ready for real projects.
@@ -20,6 +22,12 @@ Output:
 Hello, Lujin!
 ```
 
+To try the language line by line, start the REPL (type `exit` to leave):
+
+```
+python -m lujin.cli
+```
+
 ## A taste
 
 ```
@@ -27,21 +35,31 @@ let name = "Riv"
 let year = 2026
 print "Hello, " + name
 print year + 1
+
+let raining = false
+if raining {
+  print "take an umbrella"
+} else {
+  print "enjoy the sun"
+}
 ```
 
 ## What works today
 
 | Feature | Status |
 | --- | --- |
-| `print`, `let` | Works |
-| Numbers, strings, `+ - * /`, parentheses | Works |
+| `print`, `let`, `const`, changing a variable (`x = 2`) | Works |
+| Numbers, strings, `+ - * /`, negative numbers, parentheses | Works |
+| `and`, `or`, `not` | Works |
+| `if` / `else if` / `else` | Works |
+| REPL (`python -m lujin.cli`) | Works |
 | `//` comments, errors with line and column | Works |
-| `const` | Read by the parser, not run yet |
-| Changing a variable (`x = 2`) | Not yet |
-| `if`, `loop`, `fn` | Planned |
+| Comparisons (`== != < > <= >=`) | Parsed, not run yet |
+| `loop`, `break`, `continue`, `stop` | Parsed, not run yet |
+| `fn` (functions) | Designed, not built yet |
 | Frontend, backend and data features | Long-term goal |
 
-To learn the language, read [the learning guide](docs/learn.md). The exact rules are in [the grammar](docs/grammar.md), which also lists assignment before it is built.
+To learn the language, read [the learning guide](docs/learn.md). The exact rules are in [the grammar](docs/grammar.md), and the choices behind them are in [the design decisions](docs/decisions.md).
 
 ## How it works
 
@@ -57,7 +75,11 @@ source code -> lexer -> tokens -> parser -> tree -> interpreter -> output
 | `lujin/interpreter.py` | Runs the tree |
 | `lujin/environment.py` | Stores variables |
 | `lujin/errors.py` | The shared error type |
-| `lujin/cli.py` | Runs a `.lujin` file |
+| `lujin/cli.py` | Runs a `.lujin` file, or starts the REPL |
+
+## Examples
+
+The `examples` folder has small Lujin programs. Each one has a matching `.out` file with the output it must print, and the tests run every pair automatically.
 
 ## Running the tests
 
